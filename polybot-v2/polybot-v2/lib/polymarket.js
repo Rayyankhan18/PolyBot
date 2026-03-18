@@ -31,7 +31,12 @@ export async function fetchFiveMinMarkets() {
   const res = await fetch(`${GAMMA}/markets?active=true&closed=false&limit=100`);
   const data = await res.json();
 
-  return data
+  console.log(`[GAMMA] Total active markets fetched: ${data.length}`);
+  if (data.length > 0) {
+    console.log(`[GAMMA] Sample questions: ${data.slice(0,3).map(m => m.question).join(" | ")}`);
+  }
+
+  const filtered = data
     .filter(m => {
       const q = (m.question || "").toLowerCase();
       const g = (m.groupItemTitle || "").toLowerCase();
@@ -70,6 +75,9 @@ export async function fetchFiveMinMarkets() {
         min_edge_needed: fee + 1.5, // need edge above fee + 1.5% buffer
       };
     });
+  
+  console.log(`[GAMMA] Returning ${filtered.length} 5-min crypto markets`);
+  return filtered;
 }
 
 // Fee curve: peaks at 1.56% at p=0.5, lower toward extremes

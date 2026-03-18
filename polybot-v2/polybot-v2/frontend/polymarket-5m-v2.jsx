@@ -2,8 +2,8 @@ import { useState, useEffect, useRef, useCallback } from "react";
 
 // ══ CONFIG ══════════════════════════════════════════════════
 // After deploying to Railway, replace this with your actual URL:
-const BACKEND_URL = "https://your-polybot.railway.app";
-const USE_BACKEND = false; // set true after Railway deployment
+const BACKEND_URL = "https://polybot-production-f1f8.up.railway.app";
+const USE_BACKEND = true; // set true after Railway deployment
 
 const COINS = {
   BTC: { id: "bitcoin", color: "#f7931a" },
