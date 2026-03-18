@@ -5,6 +5,7 @@ import "dotenv/config";
 import express from "express";
 import cors from "cors";
 import cron from "node-cron";
+import fs from "fs";
 import {
   fetchFiveMinMarkets, fetchSpotPrices,
   executeTrade, getBalance, getPositions
@@ -23,7 +24,22 @@ let markets = [];
 let spotPrices = {};
 let priceHistory = {};
 let lastAnalysisTime = null;
+
+const STATE_FILE = "./.bot_state.json";
 let autoRunning = false;
+try {
+  if (fs.existsSync(STATE_FILE)) {
+    const s = JSON.parse(fs.readFileSync(STATE_FILE, "utf-8"));
+    if (s.autoRunning) autoRunning = true;
+  }
+} catch (e) {}
+
+function saveState() {
+  try {
+    fs.writeFileSync(STATE_FILE, JSON.stringify({ autoRunning }));
+  } catch (e) {}
+}
+
 let pendingOrders = {}; // track GTC orders for outcome recording
 
 // ── Momentum tracker ──────────────────────────────────────
@@ -196,12 +212,14 @@ app.get("/api/projection", (_, res) => {
 // ── Auto mode ─────────────────────────────────────────────
 app.post("/api/auto/start", (_, res) => {
   autoRunning = true;
+  saveState();
   console.log("[AUTO] Started");
   res.json({ ok: true, message: "Auto-trading started. Fires 90s before each 5-min window (top 2 signals only, confidence ≥72%)." });
 });
 
 app.post("/api/auto/stop", (_, res) => {
   autoRunning = false;
+  saveState();
   console.log("[AUTO] Stopped");
   res.json({ ok: true, message: "Auto-trading stopped." });
 });
