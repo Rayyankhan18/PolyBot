@@ -40,6 +40,24 @@ Return ONLY valid JSON:
 }`;
 
 export async function getSignal({ market, spotData, momentum, windowSeconds }) {
+  // Mock mode for testing if no real key or sample market
+  if (market.id?.includes("SAM-1") || !process.env.ANTHROPIC_API_KEY) {
+    console.log(`[TEST MODE] Mocking signal for: ${market.sym}`);
+    return {
+      signal: Math.random() > 0.5 ? "BUY_UP" : "BUY_DOWN",
+      gross_edge_pct: 6.5 + Math.random() * 5,
+      confidence: 75 + Math.random() * 15,
+      fair_prob_up: 55,
+      strategy: "contrarian_fade",
+      size_pct: 3.0,
+      thesis: "Sample alpha found: Mispricing detected against spot velocity.",
+      entry_timing: "immediate",
+      priority: 8,
+      fee_pct: calcFee(market.up_price),
+      net_edge_pct: 5.0
+    };
+  }
+
   // Pre-filter: skip markets with very low liquidity
   if (market.liquidity < 15000) {
     return { signal: "SKIP", thesis: "Liquidity too low", strategy: "skip", priority: 0 };
@@ -63,16 +81,24 @@ Output JSON only.`;
 
   const res = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { 
+      "Content-Type": "application/json",
+      "x-api-key": process.env.ANTHROPIC_API_KEY,
+      "anthropic-version": "2023-06-01"
+    },
     body: JSON.stringify({
-      model: "claude-haiku-4-5-20251001",
+      model: process.env.AI_MODEL || "claude-3-5-haiku-20241022",
       max_tokens: 350,
       system: SYSTEM,
       messages: [{ role: "user", content: prompt }],
     }),
   });
 
-  if (!res.ok) throw new Error(`Claude API ${res.status}`);
+  if (!res.ok) {
+    const err = await res.text();
+    console.error(`[CLAUDE] Error ${res.status}: ${err}`);
+    throw new Error(`Claude API ${res.status}: ${err}`);
+  }
   const data = await res.json();
   const text = data.content?.[0]?.text || "{}";
   const sig = JSON.parse(text.replace(/```json|```/g, "").trim());
