@@ -17,8 +17,8 @@ async function test() {
       console.log("Sample market questions:");
       data.slice(0, 10).forEach(m => console.log("- " + m.question));
     }
-  } catch (e) {
-    console.error("Error:", e.message);
+  } catch (error) {
+    console.error("Fetch failed:", error.message, error.cause);
   }
 }
-test();
+testGamma();

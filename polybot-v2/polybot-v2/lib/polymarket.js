@@ -28,7 +28,7 @@ export function getClient() {
 
 // ── Fetch live 5-min markets from Gamma ────────────────────
 export async function fetchFiveMinMarkets() {
-  const res = await fetch(`${GAMMA}/markets?active=true&closed=false&limit=100`);
+  const res = await fetch(`${GAMMA}/markets?active=true&closed=false&limit=1000`);
   const data = await res.json();
 
   console.log(`[GAMMA] Total active markets fetched: ${data.length}`);
